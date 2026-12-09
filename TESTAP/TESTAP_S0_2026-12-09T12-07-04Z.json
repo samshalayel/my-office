@@ -1,0 +1,84 @@
+{
+  "projectKey": "TESTAP",
+  "stage": "S0",
+  "timestamp": "2026-12-09T12-07-04Z",
+  "sourcePD": "TESTAP_PD_2026-12-09T10-55-39Z.json",
+  "solutionConcept": {
+    "name": "InboxSense",
+    "tagline": "ملخص ذكي لكل إيميل — داخل Gmail مباشرة",
+    "elevatorPitch": "إضافة كروم تضيف Sidebar ذكي في Gmail، يقرأ إيميلاتك الواردة ويختصر كل واحد في 2-3 جمل مع تصنيف فوري (مهم/عاجل/سبام/نشرات)، مع فلترة تلقائية للضوضاء. Freemium: 20 إيميل/يوم مجاناً، غير محدود $5/شهر.",
+    "coreValue": "توفير 30-45 دقيقة يومياً للمستخدم الذي يتلقى 50+ إيميل",
+    "targetUser": "مهنيون/مدراء/مستقلون يستخدمون Gmail ويغرقون في الوارد يومياً"
+  },
+  "architecture": {
+    "type": "Chrome Extension (Manifest V3) + Side Panel",
+    "components": [
+      "Side Panel (React/TSX) — واجهة الملخص والتصنيف",
+      "Background Service Worker — تنسيق طلبات Gmail API + LLM + عداد الاستخدام",
+      "Content Script (خفيف) — حقن أيقونة الملخص على كل صف إيميل",
+      "Options Page — إعدادات API Key، لغة، فلترة، اشتراك"
+    ],
+    "dataFlow": "Gmail API (message.list + message.get) → Background Worker → LLM API (streaming) → Chrome Storage (cache 24h) → Side Panel UI",
+    "offlineFirst": false,
+    "privacyModel": "Zero-storage: الإيميلات تمر عبر الـ Background Worker للـ LLM ولا تُحفظ أبداً. فقط الـ hash + الملخص يُخزنان محلياً لمدة 24 ساعة للسرعة."
+  },
+  "techStack": {
+    "framework": "Plasmo (React + TypeScript + Vite) — أفضل DX لإضافات Chrome الحديثة",
+    "language": "TypeScript (strict mode)",
+    "ui": "Tailwind CSS + Radix UI (Accessible components)",
+    "state": "Zustand (خفيف) + Chrome Storage API",
+    "llm": "OpenAI GPT-4o-mini (افتراضي) / Anthropic Claude 3.5 Haiku (بديل) — قابل للتبديل من الإعدادات",
+    "auth": "Google OAuth 2.0 (Gmail API scopes: gmail.readonly, gmail.metadata)",
+    "payments": "Stripe Checkout + Customer Portal",
+    "analytics": "Plausible (خصوصية) — اختياري",
+    "ci": "GitHub Actions → Chrome Web Store upload (auto على tag)"
+  },
+  "promptSpec": {
+    "systemPrompt": "أنت مساعد ملخص إيميلات محترف. اقرأ الإيميل وأخرج JSON فقط بالشكل المحدد. لا تضف شرح.",
+    "userPromptTemplate": "إيميل:\nمن: {{from}}\nالموضوع: {{subject}}\nالتاريخ: {{date}}\nالجسم:\n{{body}}\n\nأخرج JSON:\n{\n  \"summary_ar\": \"ملخص بالعربية في جملتين كحد أقصى\",\n  \"summary_en\": \"English summary in max 2 sentences\",\n  "category": "important|urgent|spam|newsletter|notification|other",\n  "action_needed": true|false,\n  "key_points": ["نقطة 1", "نقطة 2"],\n  "detected_language": "ar|en|mixed"\n}",
+    "modelParams": { "temperature": 0.1, "max_tokens": 300, "response_format": "json_object" },
+    "fallback": "إذا فشل LLM: عرض أول 300 حرف من الجسم + علامة ⚠️"
+  },
+  "features": {
+    "mvp": [
+      "Sidebar يفتح بجانب قائمة الإيميلات",
+      "ملخص فوري للإيميل المحدد (streaming)",
+      "شارة ملونة على كل صف: 🔴 عاجل 🟠 مهم 🟢 نشرة ⚫ سبام",
+      "فلترة تلقائية: إخفاء النشرات/الإشعارات من العرض الافتراضي",
+      "عداد يومي في الهيدر: \"بقي 12/20 مجاني اليوم\"",
+      "إعدادات: لغة الملخص، نموذج LLM، مفتاح API خاص (BYOK)"
+    ],
+    "v1_1": [
+      "اختصارات لوحة مفاتيح (j/k للتنقل، Enter للفتح، S للملخص)",
+      "تصدير الملخصات لـ Notion/Obsidian/Markdown",
+      "قواعد مخصصة: \"أي إيميل من @company.com → مهم دائماً\""
+    ],
+    "v1_2": [
+      "تلخيص سلاسل المحادثات (Thread summary)",
+      "استخراج مهام (Action items) وتصديرها لـ Todoist/Linear",
+      "وضع \"Focus Mode\" — يعرض فقط المهم/العاجل"
+    ]
+  },
+  "monetization": {
+    "model": "Freemium + BYOK (Bring Your Own Key)",
+    "freeTier": { "dailyLimit": 20, "features": ["جميع ميزات MVP", "إعلان خفيف في Sidebar"] },
+    "proTier": { "price": 5, "currency": "USD", "billing": "monthly", "features": ["غير محدود", "بدون إعلانات", "أولوية في الطابور", "قواعد مخصصة", "تصدير متقدم"] },
+    "byok": "المستخدم يدخل مفتاح OpenAI/Anthropic خاص به → مجاناً غير محدود (نحن لا نتحمل تكلفة LLM)"
+  },
+  "risks": [
+    { "id": "R1", "desc": "معدل طلبات Gmail API (250/ثانية/مستخدم) — الحل: batch requests + cache محلي", "severity": "medium" },
+    { "id": "R2", "desc": "تكلفة LLM عند الاستخدام العالي — الحل: BYOK + خيار نموذج محلي (Ollama) مستقبلاً", "severity": "high" },
+    { "id": "R3", "desc": "سياسة Chrome Web Store — الحل: الالتزام بـ Single Purpose، Privacy Policy واضحة", "severity": "medium" },
+    { "id": "R4", "desc": "دقة التصنيف العربي — الحل: few-shot prompts + تقييم دوري", "severity": "medium" },
+    { "id": "R5", "desc": "منافسة من Google (Gemini في Gmail) — الحل: تميز بـ BYOK، خصوصية، تصدير، قواعد مخصصة", "severity": "low" }
+  ],
+  "successMetrics": {
+    "activationRate": "٪30 من المثبتين يفعّلون OAuth خلال 24 ساعة",
+    "dailyActive": "٪40 من المفعّلين يستخدمونه يومياً",
+    "conversion": "٪5 إلى Pro خلال 30 يوماً",
+    "retentionD7": "٪50",
+    "retentionD30": "٪30",
+    "nps": "> 40"
+  },
+  "nextStage": "S1 - Technical Specification & Task Breakdown"
+}
