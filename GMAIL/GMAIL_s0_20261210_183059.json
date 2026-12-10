@@ -81,7 +81,7 @@
       "data": {
         "label": "S0 Gate",
         "description": "بوابة اعتماد مشكلة مقفولة — يقرر الإنسان: هل المشكلة مقفولة بما يكفي للانتقال إلى S1؟",
-        "gateStatus": "pending",
+        "gateStatus": "approved",
         "gateType": "gate-problem-lock",
         "gateChecklist": [
           "بيان المشكلة يتبع صيغة (طرف / ألم / جذر / أثر) ومتطابق في الملفات الثلاثة",
