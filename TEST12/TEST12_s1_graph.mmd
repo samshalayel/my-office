@@ -1,0 +1,22 @@
+flowchart TD
+  SCHED[("تشغيل مجدول 05:00/17:00")] --> AGT1["الجالب (AGT-1)"]
+  AGT1 -.->|يستدعي| TL1[("TL-1: جلب RainViewer (TB-1)")]
+  AGT1 -.->|يستدعي| TL2[("TL-2: جلب احتياطي (TB-2)")]
+  AGT1 -->|بيانات خام المصدريْن| AGT2["المتحقق المتقاطع (AGT-2)"]
+  AGT2 -.->|تصنيف/تحقق| TL4[("TL-4: LLM تصنيف (TB-3)")]
+  AGT2 -->|بيانات موحدة + أعلام| AGT3["المنسق (AGT-3)"]
+  AGT3 -.->|تنسيق 6 أسطر| TL5[("TL-5: LLM تنسيق (TB-3)")]
+  AGT3 -->|مسودة 6 أسطر| AGT4["منسق المراجعة (AGT-4)"]
+  AGT4 -->|مسودة مع إبراز سلامة| HITL1{{"مراجعة سلامة (HITL-1)"}}
+  HITL1 -->|موافقة| AGT5["المرسل (AGT-5)"]
+  HITL1 -->|تعديل| AGT3
+  HITL1 -->|رفض| END[("إيقاف + إشعار")]
+  AGT5 -.->|إرسال| TL3[("TL-3: إرسال (كتابة)")]
+  classDef agent fill:#e3f2fd,stroke:#1976d2,stroke-width:2px;
+  classDef tool fill:#fff3e0,stroke:#f57c00,stroke-width:2px;
+  classDef hitl fill:#fce4ec,stroke:#c2185b,stroke-width:2px;
+  classDef tb fill:#ffebee,stroke:#d32f2f,stroke-width:2px,stroke-dasharray: 5 5;
+  class AGT1,AGT2,AGT3,AGT4,AGT5 agent;
+  class TL1,TL2,TL3,TL4,TL5 tool;
+  class HITL1 hitl;
+  class TB1,TB2,TB3 tb;
