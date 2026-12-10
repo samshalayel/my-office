@@ -127,7 +127,7 @@
         "label": "Problem Gate",
         "description": "بوابة عبور مرحلة PD — لا تُفتح إلا بمراجعة الإنسان",
         "points": [],
-        "gateStatus": "pending"
+        "gateStatus": "approved"
       }
     }
   ],
