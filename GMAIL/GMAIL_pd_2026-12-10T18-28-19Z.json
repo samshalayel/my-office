@@ -138,7 +138,7 @@
       "data": {
         "label": "Problem Gate",
         "description": "بوابة اعتماد مشكلة — يقرر الإنسان: هل المشكلة واضحة ومحددة بما يكفي للانتقال إلى S0؟",
-        "gateStatus": "pending",
+        "gateStatus": "approved",
         "gateType": "gate-problem",
         "gateChecklist": [
           "كل G/P/K/SC/U لها معرّف فريد ومكتوبة بلغة المشكلة لا الحل",
