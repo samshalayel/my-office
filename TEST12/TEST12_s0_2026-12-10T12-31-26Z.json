@@ -93,7 +93,7 @@
         "label": "S0 Gate",
         "description": "بوابة عبور مرحلة S0 — لا تُفتح إلا بمراجعة الإنسان",
         "points": [],
-        "gateStatus": "pending"
+        "gateStatus": "approved"
       }
     }
   ],
