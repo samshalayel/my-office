@@ -131,7 +131,7 @@
       "data": {
         "label": "S2 Gate",
         "description": "بوابة اعتماد المعمارية والتهديدات — يقرر الإنسان: هل المعمارية تنفذ جراف S1 المقفول بأمان؟",
-        "gateStatus": "pending",
+        "gateStatus": "approved",
         "gateType": "gate-architecture",
         "gateChecklist": [
           "الإطار والنموذج لكل عقدة يطابق DEC-1/DEC-2/DEC-4/DEC-5 من decisions.md — لا إطار جديد غير محسوم",
