@@ -140,7 +140,7 @@
       "data": {
         "label": "S3 Gate",
         "description": "بوابة اعتماد الشرائح والمهام — يقرر الإنسان: هل الشرائح تغطي جراف S1 والعقد S2 كاملة؟ هل كل TH-N له مهمة اختبار RT-N؟",
-        "gateStatus": "pending",
+        "gateStatus": "approved",
         "gateType": "gate-slice",
         "gateChecklist": [
           "كل AGT/TL/HITL/TB من S1 له شريحة/مهمة في S3 — لا مكون متروك",
