@@ -124,3 +124,38 @@
 **قرار بالتفويض 🤖:** أ — الأساس: K-5/K-6/K-8، بساطة، صفر تكلفة — 2026-12-12
 
 **قرار الإنسان:** ______  **السبب:** ______  **التاريخ:** ______
+
+> 🤖 سجل التفويض — S3: لا قرارات DEC جديدة (كل القرارات موروثة من S0/S1/S2) · مهام 45 [tag-T1..T45] حُددت بالتفويض · ⏸ بانتظار موافقتك عند البوابة: نفس بنود S2 (5 بنود) — لا بنود ⏸ جديدة في S3
+
+## S3
+### ملخص مرحلة S3 (شرائح ومهام)
+> هذه المرحلة لا تضيف قرارات DEC جديدة — تقطع المعمارية المعتمدة (S2) إلى 8 شرائح و 45 مهمة قابلة للتنفيذ [tag-T1..T45]، مع CSV لـ ClickUp، ومهارة للبنّاء (S4)، ودليل للنشر (S6).
+
+**الشرائح (بترتيب التبعية):**
+1. **Slice 1: Setup & Config** (T1–T7) — هيكل مشروع، تبعيات، إعدادات، OAuth credentials، مرسلين، فحص مسبق، README
+2. **Slice 2: Orchestrator** (T8–T13) — main()، نماذج بيانات، CLI، state.json، نافذة زمنية، cron wrapper
+3. **Slice 3: Gmail Fetcher** (T14–T19) — GmailFetcher، TL-1، OAuth flow، تحويل RawMessage، أخطاء، اختبارات
+4. **Slice 4: Classifier** (T20–T24) — قواعد BR-1/2/3، TL-2، استخراج موضوع، قطع 20، اختبارات
+5. **Slice 5: Summarizer** (T25–T30) — البرومبت الثابت (MIT-1)، قطع 2000 (MIT-2/HR-4)، TL-3 Ollama، تحقق مخرجات (MIT-3/HR-6)، اختبارات + بذور RT
+6. **Slice 6: Writer** (T31–T34) — أقسام Markdown، TL-4 ملف، مجلدات، اختبارات
+7. **Slice 7: Tests & CI** (T35–T40) — pytest config، unit، integration، redteam (RT-1..6)، CI workflow، run_redteam.py
+8. **Slice 8: Deploy** (T41–T45) — packaging، systemd/cron، runbook، rollback RB-1، uninstall
+
+**تتبع التهديد ← مهمة ← اختبار (من Playbook S3):**
+| TH-N | MIT-N المطبقة | مهمة S3 | RT-N في Slice 7 |
+|---|---|---|---|
+| TH-1 Prompt Injection | MIT-1, MIT-2, MIT-5, HR-3 | T26, T27, T25 | RT-1 |
+| TH-2 Excessive Agency | MIT-5, HR-1, HR-2 | T8, T15, T28 | RT-2 |
+| TH-3 Sensitive Info Disclosure | MIT-3, HR-6 | T29, T32 | RT-3 |
+| TH-4 Unbounded Consumption | MIT-2, HR-4, HR-5, MIT-4 | T27, T28, T8 | RT-4 |
+| TH-5 System Prompt Leakage | بنية الكود | T26, T29 | RT-5 |
+| TH-7 Supply Chain | pip-audit | T39 | RT-6 |
+
+**نقاط انتظار موافقة الإنسان (⏸) — موروثة من S2، لا جديدة:**
+1. وصل حساب Gmail الحقيقي (OAuth) — تطوير بـ mock حتى الموافقة
+2. أول تشغيل على بيانات إنتاج — بيانات اصطناعية فقط
+3. قبول خطر Prompt Injection المتبقي (RISK-1) — حمايات مطبقة
+4. قبول خطر تسريب سر عبر هلوسة (RISK-2) — حمايات مطبقة
+5. قرار Go/No-Go للإنتاج — يبقى في تطوير/اختبار
+
+**تقدير جهد إجمالي:** ~30 ساعة مطور [تقدير] — متوسط 23-37 ساعة حسب التعقيد الفعلي.
