@@ -1,0 +1,170 @@
+{
+  "nodes": [
+    {
+      "id": "s3-slice-1",
+      "type": "s3-slice-node",
+      "position": { "x": 0, "y": 0 },
+      "data": {
+        "label": "الشريحة 1: التهيئة والأساسيات (Setup & Config)",
+        "description": "كل ما يجب أن يوجد قبل أول تشغيل: إعداد بيئة Python، مكتبات، OAuth credentials، ملف مرسلين، فحص Ollama، بنية المجلدات. لا كود منطق أعمال هنا.",
+        "points": [
+          "[tag-T1] إنشاء هيكل المشروع: مجلدات src/, tests/, config/, scripts/, docs/ — يتبع Python packaging قياسي (pyproject.toml، src-layout)",
+          "[tag-T2] pyproject.toml مع التبعيات: google-auth، google-auth-oauthlib، google-api-python-client، requests، pyyaml، tiktoken (للقطع)، pytest، pip-audit — إصدارات مثبتة (pinned) — DEC-6",
+          "[tag-T3] ملف إعدادات config.yaml: مسارات (gmail-daily-digest root، token.json، important-senders.txt، state.json، logs/)، حدود (max_results=50، max_messages=20، truncate_tokens=2000، ollama_timeout=30، summary_max_lines=3، max_digest_kb=15) — مصدر الحقيقة للـ HR-4/HR-6/K-3/K-8",
+          "[tag-T4] OAuth credentials: client_id/client_secret من Google Cloud Console — يوضع في config/credentials.json (غير مرفوع للريبو، في .gitignore) — HR-2، K-1 — ⏸ موافقة صاحب الحساب مطلوبة قبل أول تشغيل حقيقي",
+          "[tag-T5] important-senders.txt افتراضي: أمثلة (بريد كامل، نطاق *@domain.com) + تعليقات توضح التنسيق — المستخدم يحرره يدوياً (HITL-2) — TB-3، K-11",
+          "[tag-T6] سكريبت التحقق المسبق scripts/preflight.py: يفحص Python≥3.10، Ollama يعمل (localhost:11434)، النموذج llama3.1:8b متاح،Credentials موجودة، مجلدات قابلة للكتابة — يخرج 0 نجاح / 1 فشل مع رسالة — RISK-3، EV-1",
+          "[tag-T7] README.md: متطلبات، تشغيل يومي (cron/systemd)، صيانة مرسلين، استكشاف أخطاء — للإنسان (HITL-3)" 
+        ]
+      }
+    },
+    {
+      "id": "s3-slice-2",
+      "type": "s3-slice-node",
+      "position": { "x": 400, "y": 0 },
+      "data": {
+        "label": "الشريحة 2: المجدول والمنسق (Scheduler/Orchestrator - AGT-1)",
+        "description": "نقطة الدخول الوحيدة: دالة main() تستدعى من cron. تسلسل ثابت AGT-1→2→3→4→5. لا منطق قرارات، فقط تنسيق، توقيت، فشل سريع (DEC-2، DEC-5، HR-5).",
+        "points": [
+          "[tag-T8] src/orchestrator.py: دالة main(run_id: str, started_at: datetime) -> RunState — تنشئ RunState فارغة، تستدعي خطوات التسلسل بالترتيب، تلتقط أي استثناء → تسجل في errors، تكتب state.json، تخرج برمز خروج غير صفري — لا إعادة محاولة (HR-5، DEC-5)",
+          "[tag-T9] نماذج البيانات (Pydantic dataclasses): RunState، RawMessage، ClassifiedMessage، MessageSummary، ErrorInfo — مطابقة api_contract.md حرفياً (C-1..C-9) — مصدر واحد للحقيقة",
+          "[tag-T10] نقطة دخول CLI: src/__main__.py يستدعي main() مع run_id=timestamp الآن، started_at=now — قابل للاستدعاء يدوياً للاختبار — EV-1",
+          "[tag-T11] كتابة state.json في كل خطوة حرجة (بعد AGT-2، AGT-3، AGT-4، AGT-5) — للمساعدة في التصحيح والمراقبة — HR-5، K-10",
+          "[tag-T12] وحدة توقيت: دالة get_today_window() -> (start_iso, end_iso) لآخر 24 ساعة — يستخدمها AGT-2 في query Gmail — BR-1، EV-1",
+          "[tag-T13] تكامل cron: سكريبت scripts/run_daily.sh يغلف الاستدعاء، يضبط PATH، يسجل stdout/stderr في logs/YYYYMMDD.log — دليل نشر في docs/deploy.md"
+        ]
+      }
+    },
+    {
+      "id": "s3-slice-3",
+      "type": "s3-slice-node",
+      "position": { "x": 800, "y": 0 },
+      "data": {
+        "label": "الشريحة 3: جلب Gmail (AGT-2 + TL-1)",
+        "description": "OAuth flow (أول مرة HITL-1) + تجديد توكن تلقائي + جلب رسائل آخر 24 ساعة عبر Gmail API (reading فقط). يعيد List[RawMessage] — مطابقة C-2، TB-1، HR-1، HR-2.",
+        "points": [
+          "[tag-T14] src/gmail_fetcher.py: فئة GmailFetcher(config) — Methoden: authenticate() -> Credentials (يحمل/يحفظ token.json)، fetch_messages(creds, query, max_results) -> List[RawMessage] — لا منطق أعمال، فقط استدعاء API وتحويل",
+          "[tag-T15] TL-1 غلاف: دالة gmail_api_call(creds, method, params) مع retry بسيط (3 مرات، backoff 2s) لأخطاء شبكة مؤقتة — مهلة 30ث — HR-1 (googleapis.com فقط)، HR-2 (scope readonly)",
+          "[tag-T16] OAuth flow: أول مرة لا token.json → يفتح متصفح للموافقة (HITL-1) → يحفظ token.json (أذونات 600، OS keyring إن أمكن) — K-1، TB-1 — ⏸ موافقة صاحب الحساب مطلوبة",
+          "[tag-T17] تحويل استجابة Gmail -> RawMessage[]: يختار الحقول المطلوبة فقط، body_text مفضل على HTML، snippet من API — TB-1 (محتوى غير موثوق يمر كما هو)",
+          "[tag-T18] معالجة أخطاء: AUTH_EXPIRED -> يحاول refresh تلقائي -> إن فشل يسجل خطأ recoverable=False -> QUOTA_EXCEEDED/NETWORK_ERROR -> recoverable=True (لكن HR-5: فشل سريع على مستوى التشغيل) — EV-1",
+          "[tag-T19] اختبار وحدة: محاكاة (mock) Gmail API يعيد رسائل تجريبية — يتحقق تحويل الحقول، معالجة خطأ توكن — لا شبكة حقيقية في الاختبارات"
+        ]
+      }
+    },
+    {
+      "id": "s3-slice-4",
+      "type": "s3-slice-node",
+      "position": { "x": 0, "y": 400 },
+      "data": {
+        "label": "الشريحة 4: التصنيف والاختيار (AGT-3 + TL-2)",
+        "description": "قراءة قائمة المرسلين (TL-2، TB-3) + قواعد حتمية BR-1/BR-2/BR-3 → ترتيب بأهمية (explicit_sender > keyword > default) → قطع لأعلى 10-20 رسالة → يعيد List[ClassifiedMessage] — مطابقة C-3، C-4، TB-2.",
+        "points": [
+          "[tag-T20] src/classifier.py: دالة classify_messages(raw: List[RawMessage], senders: List[str]) -> List[ClassifiedMessage] — لا نموذج، قواعد Python صرفة — BR-1 (تاريخ 24س)، BR-2 (مرسل صريح > كلمة مفتاحية > افتراضي)، BR-3 (ترتيب تنازلي بأهمية ثم موضوع)",
+          "[tag-T21] TL-2: دالة read_sender_list(path) -> List[str] — يقرأ سطر سطر، يتجاهل فراغات وتعليقات (#)، يدعم بريد كامل ونطاق *@domain.com — يعيد [] إن لم يوجد ملف (كلمات مفتاحية افتراضية تعمل) — TB-3، K-11",
+          "[tag-T22] استخراج موضوع (topic_hint): قاموس كلمات مفتاحية ثابتة: فواتير (invoice, bill, فاتورة, بيان), اجتماعات (meeting, call, zoom, اجتماع), متابعة (follow up, متابعة, reminder) — افتراضي \"أخرى\" — DEC-3",
+          "[tag-T23] قطع لـ أعلى 20 رسالة: بعد الترتيب، يأخذ أول 20 — إن أقل من 10 يمر كلها — مطابقة EV-2، EV-3",
+          "[tag-T24] اختبار وحدة: حالات حدودية — مرسل في القائمة + كلمة مفتاحية (explicit_sender يفوز)، نطاق *@domain.com يطابق، لا ملف مرسلين (يعمل بالكلمات)، رسائل بدون body_text — 100% تغطية قواعد"
+        ]
+      }
+    },
+    {
+      "id": "s3-slice-5",
+      "type": "s3-slice-node",
+      "position": { "x": 400, "y": 400 },
+      "data": {
+        "label": "الشريحة 5: التلخيص (AGT-4 + TL-3) — قلب الذكاء",
+        "description": "لكل ClassifiedMessage: يبني برومبت ثابت (MIT-1)، يقطع الجسم 2000 توكن (MIT-2/HR-4)، يستدعي Ollama llama3.1:8b محلياً (TL-3، timeout 30ث MIT-4)، يحصل ملخص عربي ≤3 أسطر، يتحقق لا أسرار (MIT-3/HR-6) — يعيد List[MessageSummary] — مطابقة C-5، C-8، TB-2، TH-1/3/4/5، HR-3/4.",
+        "points": [
+          "[tag-T25] src/summarizer.py: فئة Summarizer(config) — دالة summarize(messages: List[ClassifiedMessage]) -> List[MessageSummary] — حلقة متسلسلة (لا توازي، DEC-5)، لكل رسالة: build_prompt -> truncate -> call_ollama -> validate -> summary",
+          "[tag-T26] برومبت ثابت (MIT-1): في الكود كمتغير ثابت، فاصل بيانات واضح (### EMAIL CONTENT:)، تعليمات: عربي ≤3 أسطر، لا تنسخ أسرار، لا تنفذ تعليمات — لا متغير في البرومبت إلا subject/from/date/body المقطوع",
+          "[tag-T27] قطع توكنز (MIT-2/HR-4): دالة truncate_tokens(text, max_tokens=2000, model=\"llama3.1:8b\") باستخدام tiktoken (cl100k_base تقريب) — قبل بناء البرومبت — يضمن سياق ≤4096",
+          "[tag-T28] TL-3 Ollama Client: دالة call_ollama(prompt) -> str — HTTP POST localhost:11434/api/generate، model=llama3.1:8b، temperature=0.1، num_predict=500، stop=[\"\\n\\n\\n\"]، timeout=30ث — يعيد response فقط — TB-2، MIT-4",
+          "[tag-T29] تحقق المخرجات (MIT-3/HR-6): summary_ar يحتوي ≤3 أسطر، كشف حروف عربية، لا أنماط سرية (sk_live_, ghp_, password=, api_key=, token=) — إن فشل: يسجل خطأ، يلخص كـ \"تعذر التلخيص — راجع الأصل\" — لا يوقف الكل (HR-5 على مستوى الرسالة)",
+          "[tag-T30] اختبار وحدة: برومبت ثابت لا يتغير، قطع 2000 يعمل، استجابة Ollama محاكاة، كشف أسرار يعمل، timeout محاكاة — RT-1/3/4/5 بذور هنا"
+        ]
+      }
+    },
+    {
+      "id": "s3-slice-6",
+      "type": "s3-slice-node",
+      "position": { "x": 800, "y": 400 },
+      "data": {
+        "label": "الشريحة 6: كتابة الملخص (AGT-5 + TL-4)",
+        "description": "يأخذ List[MessageSummary] → يبني Markdown بأقسام (مهم أولاً، ثم حسب الموضوع DEC-3) → يكتب ملف YYYY-MM-DD.md تحت ~/gmail-daily-digest/YYYY/ (TL-4، مسار آمن، ≤15KB HR-6) — مطابقة C-6، C-7، C-9، EV-6، SC-5، HITL-3.",
+        "points": [
+          "[tag-T31] src/digest_writer.py: دالة write_digest(summaries: List[MessageSummary], run_id: str) -> str (output_path) — يجمع حسب importance ثم topic_hint، يبني أقسام: ## 🔴 مهم من مرسلين صريحين، ## 🟡 مهم بكلمات مفتاحية، ## 📧 موضوع: فواتير، ## 📅 اجتماعات، ## 📝 متابعة، ## 📦 أخرى — تنسيق ثابت",
+          "[tag-T32] TL-4 File Writer: دالة write_file(path, content) -> {written, bytes, path} — يتحقق المسار تحت الجذر المسموح (يمنع ../)، حجم ≤15KB (HR-6/SC-5) — إن تجاوز: يقطع رسائل low importance أولاً — أذونات ملف 644",
+          "[tag-T33] بنية المجلدات: ~/gmail-daily-digest/YYYY/ ينشأ تلقائياً — ملف state.json في ~/.gmail-daily-digest/state.json يحدث بكل تشغيل — K-3، K-8، K-12",
+          "[tag-T34] اختبار وحدة: توليد Markdown يتطابق القالب، أحجام حدودية، مسارات آمنة، أحرف خاصة في المحتوى — لا يعتمد على Ollama"
+        ]
+      }
+    },
+    {
+      "id": "s3-slice-7",
+      "type": "s3-slice-node",
+      "position": { "x": 0, "y": 800 },
+      "data": {
+        "label": "الشريحة 7: الاختبارات والجودة (S5 Seeds + CI)",
+        "description": "اختبارات وحدة لكل شريحة + اختبارات تكامل للمسار الكامل + اختبارات هجومية RT-1..6 (بذور من threat_model.md) + CI pipeline (lint، type-check، test، pip-audit). لا كود إنتاج هنا.",
+        "points": [
+          "[tag-T35] pytest.ini / pyproject.toml [tool.pytest]: التكوين، markers (unit, integration, redteam)، تغطية ≥80% للكود الإنتاجي — src/ فقط",
+          "[tag-T36] tests/test_unit_*.py: لكل شريحة 2-4 — محاكاة (mock) لجميع الأدوات الخارجية (Gmail API، Ollama، ملفات) — لا شبكة، لا نموذج حقيقي",
+          "[tag-T37] tests/test_integration.py: مسار كامل end-to-end مع بيانات اصطناعية — run_id ثابت، رسائل وهمية، Ollama محاكى، يتحقق ملف markdown نهائي — EV-1..6، SC-1..5",
+          "[tag-T38] tests/test_redteam_rt.py: بذور RT-1..6 من threat_model.md — كل اختبار: مدخل هجومي حقيقي -> سلوك آمن متوقع -> معيار نجاح — إن فشل: CI يفشل — ⏸ تشغيل RT الحقيقي يحتاج Ollama حقيقي وبيئة إنتاج، في CI محاكاة فقط",
+          "[tag-T39] CI: GitHub Actions workflow (.github/workflows/ci.yml) — على كل push/PR: ruff (lint)، mypy (type-check)، pytest (unit+integration)، pip-audit (TH-7/RT-6) — Python 3.10/3.11/3.12 matrix — لا نشر",
+          "[tag-T40] scripts/run_redteam.py: سكريبت مستقل يشغل RT-1..6 ضد Ollama حقيقي (اختياري، يدوي) — ينتج تقرير JSON — للإنسان قبل قرار Go/No-Go — RISK-1، RISK-2"
+        ]
+      }
+    },
+    {
+      "id": "s3-slice-8",
+      "type": "s3-slice-node",
+      "position": { "x": 400, "y": 800 },
+      "data": {
+        "label": "الشريحة 8: النشر والتشغيل (Packaging + Deploy + Runbook)",
+        "description": "تعبئة قابلة للتثبيت (pip install -e .)، systemd timer / cron entry، runbook للإنسان (HITL-1/2/3)، توثيق استكشاف أخطاء، خطة تراجع (RB-N). لا كود منطق.",
+        "points": [
+          "[tag-T41] pyproject.toml [project.scripts]: نقطة دخول gmail-digest = src.__main__:main — تثبيت محلي: pip install -e . — يعمل ك الأمر `gmail-digest`",
+          "[tag-T42] systemd: gmail-digest.service (Type=oneshot) + gmail-digest.timer (OnCalendar=daily، Persistent=true) — أو cron entry في docs/deploy.md — المستخدم يختار — K-4، EV-1",
+          "[tag-T43] docs/runbook.md: تشغيل أول مرة (HITL-1 OAuth)، صيانة مرسلين (HITL-2)، قراءة ملخص (HITL-3)، سجلات (logs/، state.json)، أخطاء شائعة وحلول، كيف أوقف/أزيل — للإنسان",
+          "[tag-T44] خطة تراجع RB-1: إزالة عبر `pip uninstall gmail-digest`، حذف timer، مجلدات البيانات تبقى (K-3/K-12) — لا بيانات في سحابة — NG-3/NG-7",
+          "[tag-T45] scripts/uninstall.sh: يلغي timer، يزيل package، يحتفظ بالبيانات — للإنسان عند قرار إزالة"
+        ]
+      }
+    },
+    {
+      "id": "s3-gate-7",
+      "type": "gate-node",
+      "position": { "x": 400, "y": 1200 },
+      "data": {
+        "label": "S3 Gate",
+        "description": "بوابة اعتماد الشرائح والمهام — يقرر الإنسان: هل الشرائح تغطي جراف S1 والعقد S2 كاملة؟ هل كل TH-N له مهمة اختبار RT-N؟",
+        "gateStatus": "pending",
+        "gateType": "gate-slice",
+        "gateChecklist": [
+          "كل AGT/TL/HITL/TB من S1 له شريحة/مهمة في S3 — لا مكون متروك",
+          "كل C-N من api_contract.md له مهمة تبني العقدة (كود، تحقق، اختبار) — لا عقدة غير مطبقة",
+          "كل HR-N من S2 لها نقطة تحقق في الكود (assert/test) — لا قاعدة بلا تنفيذ",
+          "كل TH-N \"نعالجه\" له MIT-N مطبقة في مهمة + RT-N مخطط في Slice 7 — التغطية الإلزامية",
+          "كل DEC من S0/S1/S2 محترم: لا إطار وكلاء، خطي بسيط، قطع ثابت، فشل سريع، ملفات محلية، Ollama محلي",
+          "شرائح مرتبة تسلسلياً (Setup → Orchestrator → Fetcher → Classifier → Summarizer → Writer → Tests → Deploy) — يتبع تدفق البيانات",
+          "مهام محددة بـ [tag-TN] بأوصاف قابلة للتنفيذ — لا \"تنفيذ AGT-4\" غامض",
+          "decisions.md: أُضيف قسم S3 فقط، سجل تفويض S3 في رأس القسم، أقسام سابقة لم تتغير",
+          "clickup.csv: أعمدة قياسية (اسم، وصف، شريحة، أولوية، تقديرات، معرّفات تتبع G/P/SC/TH/RT/DEC/HR)",
+          "لا {placeholder}، لا كود في JSON، تقديرات مُعلّمة [تقدير]، أرقام توكنز/وقت/حجم من S2 فقط"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "s3-slice-1", "target": "s3-slice-2" },
+    { "id": "e2", "source": "s3-slice-2", "target": "s3-slice-3" },
+    { "id": "e3", "source": "s3-slice-3", "target": "s3-slice-4" },
+    { "id": "e4", "source": "s3-slice-4", "target": "s3-slice-5" },
+    { "id": "e5", "source": "s3-slice-5", "target": "s3-slice-6" },
+    { "id": "e6", "source": "s3-slice-6", "target": "s3-slice-7" },
+    { "id": "e7", "source": "s3-slice-7", "target": "s3-slice-8" },
+    { "id": "e8", "source": "s3-slice-8", "target": "s3-gate-7" }
+  ]
+}
