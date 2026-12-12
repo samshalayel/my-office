@@ -125,7 +125,7 @@
       "data": {
         "label": "S1 Gate",
         "description": "بوابة اعتماد جراف الوكلاء — يقرر الإنسان: هل الجراف يعكس المشكلة والنمط المقفول؟",
-        "gateStatus": "pending",
+        "gateStatus": "approved",
         "gateType": "gate-product",
         "gateChecklist": [
           "النمط المطبق يطابق DEC-1 (Workflow — خطوات ثابتة + خطوة LLM واحدة)",
