@@ -57,8 +57,8 @@
           "AGT-4 (Summarizer): فئة Summarizer — يستدعي TL-3 (Ollama) — النموذج: Ollama llama3.1:8b محلياً (DEC-7) — المسؤولية: لكل رسالة: ملخص عربي ≤3 أسطر، برومبت ثابت، قطع ثابت 2000 توكن (DEC-4)",
           "AGT-5 (Markdown Writer): دالة write_digest() — لا نموذج — المسؤولية: تنسيق أقسام (مهم أولاً → موضوع)، كتابة ملف YYYY-MM-DD.md",
           "TL-1 (Gmail API Client): غلاف google-auth + googleapiclient — قراءة فقط، scope gmail.readonly — يستدعيها AGT-2",
-          "TL-2 (Sender List Reader): قراءة ملف نصي بسيط — يستدعيها AGT-3 — TB-3",
-          "TL-3 (Ollama Client): استدعاء HTTP محلي لـ http://localhost:11434/api/generate — يستدعيها AGT-4 — TB-2",
+          "TL-2 (Sender List Reader): قراءة ملف نصي بسيط — تستدعيها AGT-3 — TB-3",
+          "TL-3 (Ollama Client): استدعاء HTTP محلي لـ http://localhost:11434/api/generate — تستدعيها AGT-4 — TB-2",
           "TL-4 (File Writer): كتابة ملف محلي بمسار آمن — تستدعيها AGT-5"
         ]
       }
