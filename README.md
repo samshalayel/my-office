@@ -1,18 +1,54 @@
-# my-office — مشاريع سيسو
+# المكتب (My Office) - POS Ledger System
 
-هذا الريبو يحمل **عدة مشاريع**، لكل مشروع مجلد خاص به. اعمل داخل مجلد مشروع مهمتك فقط.
+A grocery store ledger application (Ath-Thaman) for managing debts, payments, and cash sales.
 
-| المجلد | المشروع | ما فيه |
-|---|---|---|
-| `POS/` | دفتر ديون المتجر (POS) | ملفات المراحل PD → S3، والكود في `POS/js/`، والقرارات، وأرشيف المحادثات |
-| `2026/` | مشروع 2026 | ملفات المراحل PD → S4، وتعليماته في `2026/CLAUDE.md` |
-| `gaza_alley_networks/` | شبكات الحواري — غزة | مراحل PD → S2 (مجلد لكل مرحلة) والقرارات |
-| `shabakat/` | شبكات | S1 |
-| `wifi-network-management/` | إدارة شبكات WiFi | PD |
-| `_legacy/` | قديم | ملفات المكتب الافتراضي السابق — لا تستخدمها |
+## Project Structure
 
-## قواعد
-1. **كل ملف يخص مشروعاً يُحفظ داخل مجلده:** `POS/POS_s3_skill_….md`، لا في جذر الريبو.
-2. **الكود** داخل مجلد المشروع (`POS/js/` لـ POS)، أو حيث يحدد `{PROJECT}_s4_repo_map` للمشروع.
-3. ملفات المراحل (PD → S6) مستندات معتمدة: لا تعدّلها أثناء تنفيذ مهمة برمجية.
-4. كل تغيير عبر فرع و Pull Request؛ الـ CI (`.github/workflows/ci.yml`) يفحص كل مشروع على حدة.
+```
+my-office/
+├── src/              # Source code
+│   ├── types/        # TypeScript types from S2 Contract
+│   ├── store/        # Append-only ledger storage (localStorage)
+│   ├── engine/       # Net position calculation engine
+│   ├── import/       # Data import utilities
+│   └── ui/           # React UI components
+├── tests/            # Test suites
+│   ├── net-engine/   # NetEngine unit tests
+│   ├── hr-coverage/  # Hard requirement constraint tests
+│   └── e2e/          # End-to-end user flow tests
+├── config/           # Configuration files
+├── scripts/          # Build and utility scripts
+├── docs/             # Project documentation
+├── package.json      # Dependencies and scripts
+├── tsconfig.json     # TypeScript configuration
+├── vite.config.ts    # Vite build configuration
+├── vitest.config.ts  # Vitest testing configuration
+└── index.html        # HTML entry point
+```
+
+## Setup
+
+```bash
+npm install
+npm run dev      # Start development server
+npm test         # Run tests
+npm run build    # Build for production
+```
+
+## Key Features
+
+- Append-only ledger storage (no updates/deletes)
+- Offline-first design (localStorage only)
+- Debt/payment tracking for clients and suppliers
+- Cash sales recording
+- Account balance calculation with overpayment handling
+- Daily transaction log view
+
+## Architecture
+
+- **Data Layer**: Store (localStorage)
+- **Logic Layer**: NetEngine (calculations)
+- **UI Layer**: React components
+- **Testing**: Vitest with jsdom
+
+All operations are offline (HR-1) and conform to the POS API contract specifications.
