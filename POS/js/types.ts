@@ -77,6 +77,12 @@ export interface AccountResult {
   errors?: string[];
 }
 
+export interface ValidationResult {
+  ok: boolean;
+  summary: string;
+  errors?: string[];
+}
+
 export interface MetaData {
   schemaVersion: number;
   lastInitialized?: string;
