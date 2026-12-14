@@ -1,0 +1,40 @@
+# Configuration file for POS Application
+# Slice 1: Setup — Task T3
+# Created: 2026-12-14
+
+# File system paths for application data and operations
+paths:
+  # Root directory for all application data
+  root: ./data
+  
+  # Token storage directory (encrypted credentials if needed)
+  token: ./data/tokens
+  
+  # Senders/notifications directory (email, SMS, notifications)
+  senders: ./data/senders
+  
+  # Application state storage directory
+  state: ./data/state
+  
+  # Application logs directory
+  logs: ./logs
+
+# Operational limits and thresholds for application behavior
+limits:
+  # Maximum number of results returned from query operations
+  max_results: 50
+  
+  # Maximum number of messages in a batch operation
+  max_messages: 20
+  
+  # Character truncation limit for display fields
+  truncate: 2000
+  
+  # Request/operation timeout in seconds
+  timeout: 30
+  
+  # Maximum number of lines for export/display operations
+  max_lines: 3
+  
+  # Maximum file size in kilobytes
+  max_kb: 15
