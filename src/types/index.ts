@@ -55,3 +55,17 @@ export interface DayLogRow {
   amount: number;
   accountId?: UUID;
 }
+
+// [base-T16] OAuth types
+export interface OAuthToken {
+  accessToken: string;
+  refreshToken?: string;
+  expiresAt: number;
+  scope: string[];
+}
+
+export interface OAuthResult {
+  success: boolean;
+  token?: OAuthToken;
+  error?: string;
+}
