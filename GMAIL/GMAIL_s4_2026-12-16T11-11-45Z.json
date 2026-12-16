@@ -1,0 +1,403 @@
+{
+  "nodes": [
+    {
+      "id": "s4-structure-base",
+      "type": "s4-structure-node",
+      "position": { "x": 0, "y": 0 },
+      "data": {
+        "label": "الشريحة Base: الأساس (Baseline)",
+        "description": "بنية المجلدات، pyproject.toml، config.yaml، preflight، README — مصدر الحقيقة للحدود والمسارات",
+        "points": [
+          "src/gmail_digest/ (package root)",
+          "src/gmail_digest/__init__.py",
+          "src/gmail_digest/config.py (يدير config.yaml)",
+          "src/gmail_digest/models.py (Pydantic models مطابقة C-1..C-9)",
+          "src/gmail_digest/preflight.py (فحوص مسبقة EV-1)",
+          "config/config.yaml (مسارات، حدود، ك-3/ك-8/إتشآر-4/إتشآر-6/إسسي-5)",
+          "config/credentials.json (gitignored — ⏸ موافقة صاحب الحساب)",
+          "config/important-senders.txt (افتراضي مع أمثلة — HITL-2)",
+          "scripts/preflight.py (يدخل من CLI)",
+          "pyproject.toml (pinned deps: google-auth، google-auth-oauthlib، google-api-python-client، requests، pyyaml، tiktoken، pytest، pip-audit، fastapi، uvicorn — DEC-6)",
+          "README.md (متطلبات، تشغيل، صيانة — HITL-3)"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-structure-slice1",
+      "type": "s4-structure-node",
+      "position": { "x": 400, "y": 0 },
+      "data": {
+        "label": "الشريحة 1: المجدول (AGT-1 + TL-1/2/3/4 Stub)",
+        "description": "orchestrator.py، main()، state.json، get_today_window()، نقطة دخول CLI",
+        "points": [
+          "src/gmail_digest/orchestrator.py: main(run_id, started_at) -> RunState",
+          "src/gmail_digest/__main__.py: نقطة دخول CLI (timestamp run_id)",
+          "State persistence: state.json بعد كل خطوة حرجة (HR-5، K-10)",
+          "src/gmail_digest/time.py: get_today_window() -> (start_iso, end_iso) لآخر 24 ساعة (BR-1، EV-1)",
+          "scripts/run_daily.sh: غلاف cron مع PATH ولوجات (K-4، EV-1)"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-structure-slice2",
+      "type": "s4-structure-node",
+      "position": { "x": 800, "y": 0 },
+      "data": {
+        "label": "الشريحة 2: الجلب (AGT-2 + TL-1)",
+        "description": "GmailFetcher، OAuth flow (أول مرة HITL-1)، تجديد توكن، جلب رسائل 24 ساعة، تحويل RawMessage",
+        "points": [
+          "src/gmail_digest/fetcher.py: GmailFetcher(config) — authenticate()، fetch_messages()",
+          "src/gmail_digest/tools/tl1_gmail.py: gmail_api_call() مع retry 3x/2s backoff، timeout 30s، HR-1 (googleapis.com فقط)، HR-2 (scope readonly)",
+          "تحويل استجابة Gmail -> RawMessage[]: يختار الحقول المطلوبة، body_text مفضل، snippet من API (TB-1)",
+          "معالجة أخطاء: AUTH_EXPIRED -> auto refresh -> فشل يسجل recoverable=False؛ QUOTA/NETWORK -> recoverable=True لكن HR-5 فشل سريع",
+          "⏸ T16 OAuth flow الحقيقي يحتاج موافقة صاحب الحساب — للتطوير نستخدم mock"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-structure-slice3",
+      "type": "s4-structure-node",
+      "position": { "x": 0, "y": 400 },
+      "data": {
+        "label": "الشريحة 3: التصنيف (AGT-3 + TL-2)",
+        "description": "قواعد حتمية BR-1/2/3، قراءة قائمة المرسلين، استخراج موضوع، قطع أعلى 20",
+        "points": [
+          "src/gmail_digest/classifier.py: classify_messages(raw, senders) -> List[ClassifiedMessage]",
+          "src/gmail_digest/tools/tl2_senders.py: read_sender_list() — سطر سطر، يتجاهل #، يدعم *@domain.com، يعيد [] إن لم يوجد",
+          "استخراج topic_hint: قاموس ثابت (فواتير، اجتماعات، متابعة، أخرى) — DEC-3",
+          "ترتيب: explicit_sender > keyword > default، ثم تنازلياً بأهمية ثم موضوع — قطع أول 20 (EV-2، EV-3)"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-structure-slice4",
+      "type": "s4-structure-node",
+      "position": { "x": 400, "y": 400 },
+      "data": {
+        "label": "الشريحة 4: التلخيص (AGT-4 + TL-3) — قلب الذكاء",
+        "description": "برومبت ثابت MIT-1، قطع 2000 توكن MIT-2/HR-4، استدعاء Ollama محلي timeout 30ث MIT-4، تحقق مخرجات MIT-3/HR-6",
+        "points": [
+          "src/gmail_digest/summarizer.py: Summarizer(config).summarize(messages) -> List[MessageSummary]",
+          "برومبت ثابت مع فاصل بيانات واضح (### EMAIL CONTENT:) — تعليمات: عربي ≤3 أسطر، لا أسرار، لا تنفيذ (MIT-1، HR-3، TH-1/5)",
+          "src/gmail_digest/tools/tl3_ollama.py: call_ollama(prompt) -> str — POST localhost:11434/api/generate، llama3.1:8b، temp=0.1، num_predict=500، stop=[\\n\\n\\n]، timeout=30s (TB-2، MIT-4، C-5)",
+          "قطع توكنز: truncate_tokens(text, 2000, cl100k_base) قبل البرومبت (MIT-2، HR-4، DEC-4، TH-4)",
+          "تحقق المخرجات: ≤3 أسطر، حروف عربية، لا أنماط سرية (sk_live_, ghp_, password=, api_key=, token=) — fallback ملخص عام (MIT-3، HR-6، TH-3، C-8)"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-structure-slice5",
+      "type": "s4-structure-node",
+      "position": { "x": 800, "y": 400 },
+      "data": {
+        "label": "الشريحة 5: الكتابة (AGT-5 + TL-4)",
+        "description": "Markdown بأقسام (مهم → موضوع)، مسار آمن تحت ~/gmail-daily-digest/YYYY/، ≤15KB HR-6/SC-5",
+        "points": [
+          "src/gmail_digest/writer.py: write_digest(summaries, run_id) -> output_path",
+          "أقسام ثابتة: ## 🔴 مهم من مرسلين صريحين، ## 🟡 مهم بكلمات مفتاحية، ## 📧 موضوع: فواتير، ## 📅 اجتماعات، ## 📝 متابعة، ## 📦 أخرى (DEC-3)",
+          "src/gmail_digest/tools/tl4_file.py: write_file(path, content) — يتحقق المسار تحت الجذر المسموح (لا ../)، حجم ≤15KB، يقطع low importance أولاً، أذونات 644 (HR-1، HR-6، C-6، C-9، K-3/ك-8/ك-12)",
+          "مجلدات: ~/gmail-daily-digest/YYYY/ تنشأ تلقائياً، state.json في ~/.gmail-daily-digest/"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-structure-slice6",
+      "type": "s4-structure-node",
+      "position": { "x": 0, "y": 800 },
+      "data": {
+        "label": "الشريحة 6: الاختبارات (Seeds S5 + CI)",
+        "description": "pytest config، اختبارات وحدة لكل شريحة (mock كامل)، اختبار تكامل end-to-end، بذور RT-1..6",
+        "points": [
+          "pyproject.toml [tool.pytest]: markers (unit, integration, redteam)، coverage ≥80% على src/",
+          "tests/test_unit_fetcher.py، test_unit_classifier.py، test_unit_summarizer.py، test_unit_writer.py — mock جميع الأدوات الخارجية",
+          "tests/test_integration.py: مسار كامل مع بيانات اصطناعية، run_id ثابت، Ollama محاكى، يتحقق markdown نهائي (EV-1..6، SC-1..5)",
+          "tests/test_redteam_rt.py: بذور RT-1..6 من threat_model.md — كل اختبار: مدخل هجومي -> سلوك آمن -> معيار نجاح — CI يفشل إن فشل",
+          ".github/workflows/ci.yml: ruff، mypy، pytest (unit+integration)، pip-audit، Python 3.10/3.11/3.12 matrix"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-structure-web",
+      "type": "s4-structure-node",
+      "position": { "x": 400, "y": 800 },
+      "data": {
+        "label": "الشريحة Web: واجهة ويب بسيطة (FastAPI)",
+        "description": "OAuth flow للـ Gmail، تشغيل يدوي للتلخيص اليومي، عرض آخر ملخص — للإنسان (HITL-1/3)",
+        "points": [
+          "src/gmail_digest/web/app.py: FastAPI app مع endpoints:",
+          "  GET /auth/gmail/start -> يبدأ OAuth flow (HITL-1)، يعيد URL للموافقة",
+          "  GET /auth/gmail/callback -> يستقبل code من Google، يتبادل بالـ tokens، يحفظ token.json (آمن 600)",
+          "  POST /digest/run -> يشغل main() في خلفية، يعيد run_id",
+          "  GET /digest/latest -> يعيد محتوى آخر ملف markdown منتج (HITL-3)",
+          "  GET /digest/status/{run_id} -> حالة التشغيل من state.json",
+          "  GET /health -> health check للـ container/monitoring",
+          "templates/: HTML بسيط للـ OAuth callback و عرض الملخص",
+          "static/: CSS بسيط",
+          "⏸ OAuth الحقيقي يحتاج client_id/secret من Google Cloud Console وموافقة صاحب الحساب"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-backend-base",
+      "type": "s4-backend-node",
+      "position": { "x": 0, "y": 1200 },
+      "data": {
+        "label": "Backend: Base",
+        "description": "config.py، models.py، preflight.py — العقود المنفذة C-1..C-9 في النماذج",
+        "points": [
+          "config.py: يحمل config.yaml، يوفر مسارات محسومة (root، token، senders، state، logs)، حدود (max_results=50، max_messages=20، truncate_tokens=2000، ollama_timeout=30، summary_max_lines=3، max_digest_kb=15) — مصدر حقيقة وحيد للـ HR-4/HR-6/K-3/K-8/SC-5 ✅",
+          "models.py: RunState، RawMessage، ClassifiedMessage، MessageSummary، ErrorInfo — مطابقة api_contract.md حرفياً (C-1..C-9) ✅",
+          "preflight.py: يفحص Python≥3.10، Ollama يعمل (localhost:11434)، llama3.1:8b متاح، credentials.json موجود، مجلدات قابلة للكتابة — exit 0/1 مع رسالة (RISK-3، EV-1) 🟡"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-backend-slice1",
+      "type": "s4-backend-node",
+      "position": { "x": 400, "y": 1200 },
+      "data": {
+        "label": "Backend: Orchestrator",
+        "description": "orchestrator.py، __main__.py، time.py — التسلسل الثابت AGT-1→2→3→4→5، فشل سريع HR-5",
+        "points": [
+          "orchestrator.py: main(run_id, started_at) -> RunState — ينشئ state فارغ، يستدعي خطوات بالتسلسل، يلتقط استثناء -> يسجل في errors، يكتب state.json، يخرج non-zero (DEC-2، DEC-5، HR-5، EV-1، C-1) 🟡",
+          "__main__.py: نقطة دخول CLI — run_id=timestamp، started_at=now — قابل للاستدعاء يدوياً (EV-1) 🟡",
+          "time.py: get_today_window() -> (start_iso, end_iso) لآخر 24 ساعة — يستخدمها fetcher في query Gmail (BR-1، EV-1) 🟡",
+          "State persistence: يكتب state.json بعد fetcher، classifier، summarizer، writer (HR-5، K-10) 🟡"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-backend-slice2",
+      "type": "s4-backend-node",
+      "position": { "x": 800, "y": 1200 },
+      "data": {
+        "label": "Backend: Fetcher (AGT-2 + TL-1)",
+        "description": "fetcher.py، tl1_gmail.py — OAuth، تجديد توكن، جلب، تحويل، أخطاء",
+        "points": [
+          "fetcher.py: GmailFetcher — authenticate() يحمل/يحفظ token.json (أذونات 600)، fetch_messages(creds, query, max_results) -> List[RawMessage] (AGT-2، TL-1، C-2، TB-1) 🟡",
+          "tl1_gmail.py: gmail_api_call(creds, method, params) مع retry 3x/2s backoff، timeout 30s، HR-1 (googleapis.com فقط)، HR-2 (scope readonly) (TL-1، HR-1، HR-2، C-2) 🟡",
+          "تحويل: يختار message_id، thread_id، subject، from_email، from_name، date_iso، body_text (مفضل)، body_html، snippet — TB-1 يمر كما هو 🟡",
+          "أخطاء: AUTH_EXPIRED -> auto refresh -> إن فشل recoverable=False؛ QUOTA_EXCEEDED/NETWORK_ERROR -> recoverable=True لكن HR-5 فشل سريع (EV-1) 🟡",
+          "⏸ OAuth flow الحقيقي (HITL-1) يحتاج موافقة صاحب الحساب — للتطوير mock"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-backend-slice3",
+      "type": "s4-backend-node",
+      "position": { "x": 0, "y": 1600 },
+      "data": {
+        "label": "Backend: Classifier (AGT-3 + TL-2)",
+        "description": "classifier.py، tl2_senders.py — قواعد BR-1/2/3، قراءة مرسلين، موضوع، قطع 20",
+        "points": [
+          "classifier.py: classify_messages(raw, senders) -> List[ClassifiedMessage] — قواعد Python صرفة (BR-1 تاريخ 24س، BR-2 explicit_sender > keyword > default، BR-3 ترتيب تنازلي أهمية ثم موضوع) (AGT-3، BR-1/2/3، C-4) 🟡",
+          "tl2_senders.py: read_sender_list(path) -> List[str] — سطر سطر، يتجاهل فراغات/#، يدعم *@domain.com، يعيد [] إن لم يوجد (TL-2، TB-3، K-11، C-3) 🟡",
+          "topic_hint: قاموس ثابت (invoice/bill/فاتورة/بيان -> فواتير، meeting/call/zoom/اجتماع -> اجتماعات، follow up/متابعة/reminder -> متابعة، آخر -> أخرى) (DEC-3، EV-3) 🟡",
+          "قطع: بعد الترتيب يأخذ أول 20، إن <10 يمر كلها (EV-2، EV-3) 🟡"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-backend-slice4",
+      "type": "s4-backend-node",
+      "position": { "x": 400, "y": 1600 },
+      "data": {
+        "label": "Backend: Summarizer (AGT-4 + TL-3)",
+        "description": "summarizer.py، tl3_ollama.py — برومبت MIT-1، قطع 2000، استدعاء Ollama، تحقق MIT-3",
+        "points": [
+          "summarizer.py: Summarizer(config).summarize(messages) -> List[MessageSummary] — حلقة متسلسلة، لكل رسالة: build_prompt -> truncate -> call_ollama -> validate -> summary (AGT-4، TL-3، C-5، C-8، TB-2، HR-3/4) 🟡",
+          "برومبت ثابت: فاصل ### EMAIL CONTENT:، تعليمات: عربي ≤3 أسطر، لا أسرار، لا تنفيذ (MIT-1، HR-3، TH-1/5) ✅",
+          "tl3_ollama.py: call_ollama(prompt) -> str — POST localhost:11434/api/generate، llama3.1:8b، temp=0.1، num_predict=500، stop=[\\n\\n\\n]، timeout=30s (TL-3، MIT-4، TB-2، C-5) 🟡",
+          "truncate_tokens: tiktoken cl100k_base، 2000 توكن قبل البرومبت (MIT-2، HR-4، DEC-4، TH-4) 🟡",
+          "تحقق المخرجات: ≤3 أسطر، حروف عربية، لا أنماط سرية -> fallback \"تعذر التلخيص — راجع الأصل\" (MIT-3، HR-6، TH-3، C-8) 🟡"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-backend-slice5",
+      "type": "s4-backend-node",
+      "position": { "x": 800, "y": 1600 },
+      "data": {
+        "label": "Backend: Writer (AGT-5 + TL-4)",
+        "description": "writer.py، tl4_file.py — Markdown أقسام، مسار آمن، ≤15KB",
+        "points": [
+          "writer.py: write_digest(summaries, run_id) -> output_path — يجمع حسب importance ثم topic_hint، يبني أقسام ثابتة (DEC-3، AGT-5، C-6، C-7، EV-6) 🟡",
+          "tl4_file.py: write_file(path, content) -> {written, bytes, path} — يتحقق المسار تحت الجذر (لا ../)، حجم ≤15KB (HR-6/SC-5)، يقطع low importance أولاً، أذونات 644 (TL-4، HR-1، HR-6، C-6، C-9، K-3/8/12) 🟡",
+          "مجلدات: ~/gmail-daily-digest/YYYY/ تنشأ تلقائياً، state.json في ~/.gmail-daily-digest/ 🟡"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-backend-web",
+      "type": "s4-backend-node",
+      "position": { "x": 0, "y": 2000 },
+      "data": {
+        "label": "Backend: Web (FastAPI)",
+        "description": "app.py — OAuth Gmail، تشغيل يدوي، عرض ملخص، حالة تشغيل",
+        "points": [
+          "app.py: FastAPI endpoints — /auth/gmail/start (HITL-1)، /auth/gmail/callback (يحفظ token.json 600)، /digest/run (background)، /digest/latest (HITL-3)، /digest/status/{run_id}، /health 🟡",
+          "templates/oauth_callback.html: صفحة بسيطة بعد موافقة Google",
+          "templates/digest.html: عرض markdown مع تنسيق بسيط",
+          "static/style.css: تصميم نظيف RTL عربي",
+          "⏸ OAuth حقيقي يحتاج client_id/secret من Google Cloud Console وموافقة صاحب الحساب — للتطوير نضيف mock mode"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-frontend-web",
+      "type": "s4-frontend-node",
+      "position": { "x": 400, "y": 2000 },
+      "data": {
+        "label": "Frontend: Web UI",
+        "description": "صفحات HTML/CSS بسيطة للـ OAuth callback وعرض الملخص اليومي",
+        "points": [
+          "templates/base.html: layout أساسي RTL، خط عربي، متجاوب",
+          "templates/oauth_callback.html: رسالة نجاح/فشل بعد موافقة Google، رابط للعودة",
+          "templates/digest.html: عرض markdown مع تنسيق (عناوين، قوائم، تواريخ)، أزرار: تشغيل جديد، تحديث",
+          "static/style.css: ألوان هادئة، قراءة مريحة، دعم RTL كامل",
+          "لا Java معقد — HTML/CSS فقط (بساطة، أمان، HR-1)"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-integration-main",
+      "type": "s4-integration-node",
+      "position": { "x": 800, "y": 2000 },
+      "data": {
+        "label": "Integration: Main Flow",
+        "description": "الربط بين كل الوحدات: main() -> fetcher -> classifier -> summarizer -> writer -> state.json",
+        "points": [
+          "orchestrator.main() يستدعي بالترتيب: fetcher.fetch_messages() -> classifier.classify_messages() -> summarizer.summarize() -> writer.write_digest()",
+          "كل خطوة: تكتب state.json، تفحص errors.recoverable=False -> توقف (HR-5)",
+          "web app يستدعي نفس main() في خلفية (background task) ويعيد run_id فوري",
+          "preflight.py يعمل أولاً في CLI و web startup (RISK-3، EV-1)"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-validation-hr",
+      "type": "s4-validation-node",
+      "position": { "x": 0, "y": 2400 },
+      "data": {
+        "label": "Validation: Hard Rules (HR-N)",
+        "description": "فحص تنفيذ كل HR-N في الكود — مصدر الحقيقة للتأكد",
+        "points": [
+          "HR-1 (صفر شبكة غير Gmail): tl1_gmail.py يسمح فقط googleapis.com؛ web app لا يستدعي شبكة خارجية؛ لا ollama عبر شبكة — يتم محلياً ✅",
+          "HR-2 (scope readonly): credentials.json يطلب gmail.readonly فقط؛ fetcher لا يكتب — يتم ✅",
+          "HR-3 (لا دمج محتوى كتعليمات): برومبت ثابت مع فاصل بيانات، body يمر كبيانات فقط — يتم ✅",
+          "HR-4 (قطع ثابت 2000 توكن): truncate_tokens() يُستدعى قبل البرومبت لكل رسالة — يتم ✅",
+          "HR-5 (فشل سريع): أي recoverable=False يوقف التشغيل، يسجل خطأ، يخرج non-zero — يتم في orchestrator ✅",
+          "HR-6 (حجم ملف ≤15KB): tl4_file.py يقطع low importance أولاً إن تجاوز — يتم ✅"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-validation-mit",
+      "type": "s4-validation-node",
+      "position": { "x": 400, "y": 2400 },
+      "data": {
+        "label": "Validation: Mitigations (MIT-N)",
+        "description": "فحص تنفيذ كل MIT-N من threat_model.md — الحماية مطبقة",
+        "points": [
+          "MIT-1 (برومبت ثابت + فاصل بيانات): في summarizer.py كمتغير ثابت، فاصل ### EMAIL CONTENT: — يتم ✅",
+          "MIT-2 (قطع 2000 توكن): truncate_tokens() قبل البرومبت — يتم ✅",
+          "MIT-3 (تعليمات لا أسرار): سطر في البرومبت \"لا تنسخ كلمات مرور أو مفاتيح API أو أسرار\" + تحقق آلي أنماط — يتم ✅",
+          "MIT-4 (timeout 30ث Ollama): tl3_ollama.py timeout=30 — يتم ✅",
+          "MIT-5 (أدوات مسموحة صراحة): الكود يستدعي TL-1..4 فقط، لا dynamic tool calling — يتم ببنية الكود ✅"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-stage-summary",
+      "type": "s4-stage-node",
+      "position": { "x": 800, "y": 2400 },
+      "data": {
+        "label": "S4 Stage Summary",
+        "description": "ملخص حالة المرحلة S4 — المهام المنفذة، DEV-N المفتوحة، جاهزية للمراجعة",
+        "points": [
+          "إجمالي المهام من S3: 45 مهمة (T1..T45) — المختارة للتنفيذ العمودي: ~25 مهمة أساسية + Web UI",
+          "مهام ممنوعة/معلقة: T4 (credentials.json)، T16 (OAuth flow الحقيقي) — ⏸ تحتاج موافقة صاحب الحساب",
+          "DEV-N مفتوح: لا يوجد بعد (التنفيذ لم يبدأ) — سيسجل أثناء البناء",
+          "جاهز للمراجعة البشرية (👤): مهام الأمان (HR-1/2/6، MIT-1..5)، مهام مالية/بيانات — تُعلَم في review_checklist",
+          "وضع التخطيط: لا أدلة ريبو — كل المهام 🟡 مخطط؛ عند التنفيذ تتحول ✅ مع دليل (commit/path)"
+        ],
+        "status": "🟡 مخطط"
+      }
+    },
+    {
+      "id": "s4-gate-5",
+      "type": "gate-node",
+      "position": { "x": 400, "y": 2800 },
+      "data": {
+        "label": "S4 Gate (Code Gate)",
+        "description": "بوابة اعتماد الكود — يقرر الإنسان: هل الكود يطابق العقود S2؟ هل الحمايات مطبقة؟ هل الاختبارات تمر؟",
+        "gateStatus": "pending",
+        "gateType": "gate-code",
+        "gateChecklist": [
+          "كل عقدة C-1..C-9 من api_contract.md مطبقة في الكود (نماذج، أدوات، رسائل) — لا عقدة غير مطبقة",
+          "كل HR-N من S2 لها نقطة تحقق في الكود (assert/test) — HR-1..6",
+          "كل MIT-N من threat_model.md مطبقة في الكود — MIT-1..5",
+          "كل TH-N \"نعالجه\" له RT-N مخطط في الاختبارات — RT-1..6",
+          "لا dependency خارج القائمة المقفولة في S2 Skill (google-auth، googleapiclient، requests، pyyaml، tiktoken، pytest، fastapi، uvicorn، pip-audit)",
+          "لا أسرار في الكود (مفاتيح، كلمات مرور) — متغيرات بيئة فقط",
+          "كل مهمة 👤 (أمان، مالي، صلاحيات) لها سؤال فهم في review_checklist",
+          "State persistence: state.json يكتب بعد كل خطوة حرجة، يقرأ عند الحاجة",
+          "Error handling: recoverable=False -> فشل سريع، recoverable=True -> يسجل ويكمل (لكن HR-5 فشل سريع على مستوى التشغيل)",
+          "OAuth flow: أول مرة HITL-1 يفتح متصفح، يحفظ token.json بأذونات 600 — mock mode للتطوير",
+          "Web UI: endpoints تعمل، OAuth callback يحفظ token، /digest/run يعيد run_id، /digest/latest يعرض markdown",
+          "Tests: unit tests تمر (mock)، integration test يمر (synthetic data)، CI workflow موجود"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "s4-structure-base", "target": "s4-structure-slice1" },
+    { "id": "e2", "source": "s4-structure-slice1", "target": "s4-structure-slice2" },
+    { "id": "e3", "source": "s4-structure-slice2", "target": "s4-structure-slice3" },
+    { "id": "e4", "source": "s4-structure-slice3", "target": "s4-structure-slice4" },
+    { "id": "e5", "source": "s4-structure-slice4", "target": "s4-structure-slice5" },
+    { "id": "e6", "source": "s4-structure-slice5", "target": "s4-structure-slice6" },
+    { "id": "e7", "source": "s4-structure-slice5", "target": "s4-structure-web" },
+    { "id": "e8", "source": "s4-structure-base", "target": "s4-backend-base" },
+    { "id": "e9", "source": "s4-structure-slice1", "target": "s4-backend-slice1" },
+    { "id": "e10", "source": "s4-structure-slice2", "target": "s4-backend-slice2" },
+    { "id": "e11", "source": "s4-structure-slice3", "target": "s4-backend-slice3" },
+    { "id": "e12", "source": "s4-structure-slice4", "target": "s4-backend-slice4" },
+    { "id": "e13", "source": "s4-structure-slice5", "target": "s4-backend-slice5" },
+    { "id": "e14", "source": "s4-structure-web", "target": "s4-backend-web" },
+    { "id": "e15", "source": "s4-structure-web", "target": "s4-frontend-web" },
+    { "id": "e16", "source": "s4-backend-base", "target": "s4-integration-main" },
+    { "id": "e17", "source": "s4-backend-slice1", "target": "s4-integration-main" },
+    { "id": "e18", "source": "s4-backend-slice2", "target": "s4-integration-main" },
+    { "id": "e19", "source": "s4-backend-slice3", "target": "s4-integration-main" },
+    { "id": "e20", "source": "s4-backend-slice4", "target": "s4-integration-main" },
+    { "id": "e21", "source": "s4-backend-slice5", "target": "s4-integration-main" },
+    { "id": "e22", "source": "s4-backend-web", "target": "s4-integration-main" },
+    { "id": "e23", "source": "s4-backend-base", "target": "s4-validation-hr" },
+    { "id": "e24", "source": "s4-backend-slice4", "target": "s4-validation-mit" },
+    { "id": "e25", "source": "s4-structure-slice6", "target": "s4-stage-summary" },
+    { "id": "e26", "source": "s4-integration-main", "target": "s4-stage-summary" },
+    { "id": "e27", "source": "s4-validation-hr", "target": "s4-stage-summary" },
+    { "id": "e28", "source": "s4-validation-mit", "target": "s4-stage-summary" },
+    { "id": "e29", "source": "s4-stage-summary", "target": "s4-gate-5" }
+  ]
+}
