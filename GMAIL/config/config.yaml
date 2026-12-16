@@ -1,0 +1,39 @@
+# GMAIL Daily Digest — Configuration
+# مصدر الحقيقة للحدود والمسارات (HR-4, HR-6, K-3, K-8, SC-5)
+# لا تغيّر القيم هنا دون مراجعة العقود في api_contract.md
+
+paths:
+  # جذر بيانات المستخدم (يتم توسيع ~)
+  root: "~/gmail-daily-digest"
+  # ملف توكن OAuth (يُحفظ بعد أول موافقة HITL-1)
+  token: "~/.gmail-daily-digest/token.json"
+  # قائمة المرسلين المهمة (يحرره المستخدم HITL-2)
+  senders: "~/gmail-daily-digest/important-senders.txt"
+  # ملف حالة التشغيل (يحدث بعد كل خطوة)
+  state: "~/.gmail-daily-digest/state.json"
+  # مجلد اللوجات اليومية
+  logs: "~/gmail-daily-digest/logs"
+
+limits:
+  # أقصى نتائج من Gmail API لكل استدعاء
+  max_results: 50
+  # أقصى رسائل تُعالج وتلخص في التشغيل الواحد
+  max_messages: 20
+  # قطع جسم الإيميل قبل البرومبت (توكنز) — MIT-2, HR-4
+  truncate_tokens: 2000
+  # مهلة استدعاء Ollama (ثواني) — MIT-4
+  ollama_timeout_seconds: 30
+  # أقصى أسطر في الملخص العربي — HR-6, MIT-3
+  summary_max_lines: 3
+  # أقصى حجم ملف الملخص اليومي (KB) — HR-6, SC-5
+  max_digest_kb: 15
+
+ollama:
+  # عنوان خادم Ollama المحلي
+  host: "http://localhost:11434"
+  # اسم النموذج (ثابت — DEC-7)
+  model: "llama3.1:8b"
+
+# وضع محاكاة للتطوير بلا مفاتيح حقيقية
+# إن true: fetcher يعيد رسائل وهمية، summarizer يعيد ملخص ثابت
+mock_mode: true
